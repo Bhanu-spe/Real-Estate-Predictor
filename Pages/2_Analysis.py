@@ -10,11 +10,16 @@ import seaborn as sns
 st.set_page_config(page_title="REAL_ESTATE_ANALYSIS", page_icon="🌍")
 
 df=pd.read_csv('data_viz.csv')
-new_df=pickle.load(open('new_df.pkl','rb'))
+new_df=pickle.load(open('all_new_df.pkl','rb'))
+st.dataframe(new_df)
 
 ### MAP VISUALIZATION
 st.header('MAP VISULAIZATION')
-group_df=df.groupby('LOCALITY_WO_CITY').mean(numeric_only=True)[['PRICE_SQFT','AREA','PRICE','LATITUDE','LONGITUDE']]
+
+#city
+
+city=st.selectbox('city',options=new_df['CITY'].unique().tolist())
+group_df=new_df[(new_df['location']!='other')&(new_df['CITY']==city)].groupby('location').median(numeric_only=True)[['PRICE_SQFT','AREA','PRICE','LATITUDE','LONGITUDE']]
 
 fig = px.scatter_map(group_df, lat="LATITUDE", lon="LONGITUDE",     color="PRICE_SQFT", size="AREA",
                   color_continuous_scale=px.colors.cyclical.IceFire, zoom=10,
@@ -28,14 +33,14 @@ st.header('WORDCLOUD')
 def mains(sectors):
     temp=[]
     for sector in sectors:
-        for item in new_df[new_df['LOCALITY_WO_CITY']==sector]['AMENITIES'].dropna().apply(ast.literal_eval):
+        for item in new_df[new_df['location']==sector]['AMENITIES'].dropna().apply(ast.literal_eval):
             temp.extend(item)
     text=' '.join(temp)
     return text
 
 
 
-options=sorted(new_df['LOCALITY_WO_CITY'].unique().tolist())
+options=sorted(new_df['location'].unique().tolist())
 
 
 # Multiselect
@@ -72,33 +77,33 @@ else:
     st.text('Please select atleast one option')
 
 st.header('AREA VS PRICE ANALYSIS')
-property_type=st.selectbox('select type of property',options=sorted(df['PROPERTY_TYPE'].unique().tolist() +['all']))
+property_type=st.selectbox('select type of property',options=sorted(new_df['PROPERTY_TYPE'].unique().tolist() +['all']))
 
 if property_type!= 'all':
-    fig2 = px.scatter(df[df['PROPERTY_TYPE']==property_type], x='AREA', y='PRICE', color='BEDROOM_NUM')
+    fig2 = px.scatter(new_df[new_df['PROPERTY_TYPE']==property_type], x='AREA', y='PRICE', color='BEDROOM_NUM')
     st.plotly_chart(fig2, use_container_width=True)
 else:
 
-    fig2=px.scatter(df,x='AREA',y='PRICE',color='BEDROOM_NUM')
+    fig2=px.scatter(new_df,x='AREA',y='PRICE',color='BEDROOM_NUM')
     st.plotly_chart(fig2,use_container_width=True)
 
 st.header('BHK DISTRIBUTION')
-selected_sector=st.selectbox('select an option:',options=sorted(df['LOCALITY_WO_CITY'].unique().tolist()+['all']))
+selected_sector=st.selectbox('select an option:',options=sorted(new_df['location'].unique().tolist()+['all']))
 
 if selected_sector !='all':
-    fig3 = px.pie(df[df['LOCALITY_WO_CITY']==selected_sector], names='BEDROOM_NUM')
+    fig3 = px.pie(new_df[new_df['location']==selected_sector], names='BEDROOM_NUM')
     st.plotly_chart(fig3,use_container_width=True)
 else:
-    fig3 = px.pie(df, names='BEDROOM_NUM')
+    fig3 = px.pie(new_df, names='BEDROOM_NUM')
     st.plotly_chart(fig3,use_container_width=True)
 
 st.header('SIDE BY SIDE BHK PRICE COMPARISION')
-selected_sector1=st.selectbox('select an option :',options=sorted(df['LOCALITY_WO_CITY'].unique().tolist()+['all']))
+selected_sector1=st.selectbox('select an option :',options=sorted(new_df['location'].unique().tolist()+['all']))
 
 
-temp_df=df[df['BEDROOM_NUM']<=4]
+temp_df=new_df[new_df['BEDROOM_NUM']<=4]
 if selected_sector1 != 'all':
-    fig4 =px.box(temp_df[temp_df['LOCALITY_WO_CITY']== selected_sector1], x='BEDROOM_NUM',y='PRICE')
+    fig4 =px.box(temp_df[temp_df['location']== selected_sector1], x='BEDROOM_NUM',y='PRICE')
 else:
     fig4 = px.box(temp_df, x='BEDROOM_NUM',y='PRICE')
 st.plotly_chart(fig4,use_container_width=True)
@@ -108,19 +113,19 @@ st.header('PROPERTY_TYPE VS PRICE ANALYSIS')
 
 
 fig5=plt.figure(figsize=(12, 8))
-selected_area = st.selectbox('Select the area:',options=sorted(df['LOCALITY_WO_CITY'].unique().tolist()+['all']))
+selected_area = st.selectbox('Select the area:',options=sorted(new_df['location'].unique().tolist()+['all']))
 if selected_area =='all':
-    for property in df['PROPERTY_TYPE'].unique():
-        prop_df = df[df['PROPERTY_TYPE'] == property]
+    for property in new_df['PROPERTY_TYPE'].unique():
+        prop_df = new_df[new_df['PROPERTY_TYPE'] == property]
 
         sns.kdeplot(prop_df,x='PRICE',label=property, multiple='stack')
 
 else:
 
 
-    for property in df['PROPERTY_TYPE'].unique():
-        prop_df = df[df['PROPERTY_TYPE'] == property]
+    for property in new_df['PROPERTY_TYPE'].unique():
+        prop_df = new_df[new_df['PROPERTY_TYPE'] == property]
 
-        sns.kdeplot(prop_df[prop_df['LOCALITY_WO_CITY'] == selected_area],x='PRICE',label=property, multiple='stack')
+        sns.kdeplot(prop_df[prop_df['location'] == selected_area],x='PRICE',label=property, multiple='stack')
 plt.legend()
 st.pyplot(fig5)
