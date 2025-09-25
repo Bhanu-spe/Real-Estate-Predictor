@@ -9,9 +9,9 @@ import seaborn as sns
 
 st.set_page_config(page_title="REAL_ESTATE_ANALYSIS", page_icon="🌍")
 
-df=pd.read_csv('data_viz.csv')
+
 new_df=pickle.load(open('all_new_df.pkl','rb'))
-st.dataframe(new_df)
+
 
 ### MAP VISUALIZATION
 st.header('MAP VISULAIZATION')
